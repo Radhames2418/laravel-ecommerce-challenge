@@ -2,15 +2,16 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\OrderItem;
 use App\Mail\DailySalesReport;
-use Illuminate\Support\Facades\Mail;
+use App\Models\OrderItem;
+use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Mail;
 
 class SendDailySalesReport extends Command
 {
     protected $signature = 'sales:report-daily';
+
     protected $description = 'Send the daily sales report to the administrator';
 
     public function handle()

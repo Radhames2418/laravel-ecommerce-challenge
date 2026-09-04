@@ -21,7 +21,7 @@ class DailySalesReport extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Sales Report: ' . now()->format('d/m/Y'),
+            subject: 'Sales Report: '.now()->format('d/m/Y'),
         );
     }
 

@@ -6,6 +6,7 @@ use App\Http\Requests\DestroyCartItemRequest;
 use App\Http\Requests\StoreCartItemRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -14,15 +15,16 @@ class CartController extends Controller
     public function store(StoreCartItemRequest $request)
     {
         DB::transaction(function () use ($request) {
-            $user = $request->user();
+            $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
             $cart = $user->cart()->firstOrCreate([]);
-            $product = Product::find($request->product_id);
-            $cartItem = $cart->items()->where('product_id', $product->id)->first();
+            $cart = $user->cart()->lockForUpdate()->firstOrFail();
+            $cartItem = $cart->items()->where('product_id', $request->validated('product_id'))->lockForUpdate()->first();
+            $product = Product::whereKey($request->validated('product_id'))->lockForUpdate()->firstOrFail();
             $currentQuantity = $cartItem ? $cartItem->quantity : 0;
-            $newQuantity = $currentQuantity + $request->quantity;
+            $newQuantity = $currentQuantity + $request->validated('quantity');
 
             if ($newQuantity > $product->stock_quantity) {
-                throw ValidationException::withMessages(["something is wrong!!!"]);
+                throw ValidationException::withMessages(['quantity' => 'The requested quantity exceeds available stock.']);
             }
 
             if ($cartItem) {
@@ -30,7 +32,7 @@ class CartController extends Controller
             } else {
                 $cart->items()->create([
                     'product_id' => $product->id,
-                    'quantity'   => $request->quantity
+                    'quantity' => $request->validated('quantity'),
                 ]);
             }
         });
@@ -41,18 +43,20 @@ class CartController extends Controller
     public function update(UpdateCartItemRequest $request, $id)
     {
         DB::transaction(function () use ($request, $id) {
-            $user = $request->user();
-            $cartItem = $user->cart?->items()
+            $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            $cart = $user->cart()->lockForUpdate()->firstOrFail();
+            $cartItem = $cart->items()
                 ->where('id', $id)
-                ->with('product')
+                ->lockForUpdate()
                 ->firstOrFail();
+            $product = Product::whereKey($cartItem->product_id)->lockForUpdate()->firstOrFail();
 
-            if ($request->quantity > $cartItem->product->stock_quantity) {
-                throw ValidationException::withMessages(["something is wrong!!!"]);
+            if ($request->validated('quantity') > $product->stock_quantity) {
+                throw ValidationException::withMessages(['quantity' => 'The requested quantity exceeds available stock.']);
             }
 
             $cartItem->update([
-                'quantity' => $request->quantity
+                'quantity' => $request->validated('quantity'),
             ]);
 
             return 'success';
@@ -64,9 +68,11 @@ class CartController extends Controller
     public function destroy(DestroyCartItemRequest $request, $id)
     {
         DB::transaction(function () use ($request, $id) {
-            $user = $request->user();
-            $cartItem = $user->cart?->items()
+            $user = User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+            $cart = $user->cart()->lockForUpdate()->firstOrFail();
+            $cartItem = $cart->items()
                 ->where('id', $id)
+                ->lockForUpdate()
                 ->firstOrFail();
 
             $cartItem->delete();

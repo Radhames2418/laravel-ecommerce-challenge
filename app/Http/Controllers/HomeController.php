@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Auth;
 use App\Models\Product;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class HomeController extends Controller
@@ -16,16 +16,16 @@ class HomeController extends Controller
 
         $productsData = $products->map(function ($product) use ($cartItems) {
             return [
-                'id'             => $product->id,
-                'name'           => $product->name,
-                'price'          => $product->price,
+                'id' => $product->id,
+                'name' => $product->name,
+                'price' => $product->price,
                 'stock_quantity' => $product->stock_quantity,
-                'already_in_cart'=> $cartItems->get($product->id, 0),
+                'already_in_cart' => $cartItems->get($product->id, 0),
             ];
         });
 
         return Inertia::render('home', [
-            'products'          => $productsData,
+            'products' => $productsData,
             'cartTotalQuantity' => $cartItems->sum(),
         ]);
     }
